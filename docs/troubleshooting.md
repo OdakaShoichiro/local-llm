@@ -1,0 +1,62 @@
+# トラブルシューティング
+
+## 状態の区別
+
+- **setup verified**: miseのツール、uv環境、依存関係、ComfyUI起動まで確認済み。
+- **model loading verified**: 4つのH3モデルをロードできた。
+- **workflow queued**: キュー投入またはAPI受付まで。生成完了ではない。
+- **full generation verified**: 動画再生、映像属性、ステレオ音声、再起動後の再実行まで確認済み。
+
+## 最初に保存する情報
+
+```bash
+./scripts/check-env.sh > /tmp/local-llm-env.txt
+```
+
+ComfyUI起動ログのエラー全文、発生したワークフロー、seed、変更した設定を残します。ログを見ずにパッチやGGUFへ切り替えません。
+
+## よくある症状
+
+### MPSが利用できない
+
+`mise which python`、`mise which uv`、uvが作成した環境のPythonで `torch.backends.mps.is_built()` と `is_available()` を確認します。macOS、Apple Silicon、PyTorchの組み合わせを記録し、ホストPythonを誤って使っていないか確認します。`--cpu`でSmoke testを通すことは、MPS成功の代替証明になりません。
+
+### Python 3.14でカスタムノードが失敗する
+
+ComfyUI本体は3.14を扱えますが、公式ドキュメントは3.13をより強く推奨しています。`mise.toml`の3.13.15を使い、`uv venv --python "$(mise which python)"`で環境を作ります。既存のuv環境を上書きせず、別のmise設定で比較します。HomebrewやシステムPythonを自動置換しません。
+
+### Float8、INT8、`dequantize_int8_embedding`で停止する
+
+1. Apple Siliconカスタムノードのcommitと起動ログを確認する。
+2. H3公式ワークフローとモデル名が一致するか確認する。
+3. 現行上流README/issueで既知問題を確認する。
+4. `ASFP8_*`を強制する場合は、1変数ずつ変更し、結果を記録する。
+5. `ops_bias_fp8.py`を編集する場合は、先に `docs/patches/` の記録を作る。
+
+2026-08-11のM4 Pro Smoke testでは、INT8 Metal経路の自己検査不一致が出たが、ComfyUI標準INT8経路へ自動フォールバックし、生成は成功した。`ops_bias_fp8.py`を含むローカルパッチは適用していない。
+
+### OOM、極端なメモリ圧力、処理停止
+
+解像度、長さ、batch、stepsを増やさず、まずOllamaや他の大規模モデルがロードされていないか確認します。ユーザープロセスを自動終了しません。再試行前に出力とログを保存し、同じseedで条件を1つだけ変更します。
+
+### 動画が黒い、壊れている、音声がない
+
+モデル配置、video/audio VAEの選択、出力ファイルの再生、音声チャンネル数を個別に確認します。映像だけが生成できても、Phase 1の完了条件は満たしません。音声無効のテスト結果をステレオ音声成功と報告しません。
+
+### モデルがComfyUIの選択欄に出ない
+
+ファイル名と配置を確認し、モデルをコピーした後にComfyUIを再起動します。シンボリックリンクや別の `models` ディレクトリを使う場合は、最終的な参照先を記録します。
+
+### ダウンロードが途中で止まる
+
+`download-models.sh`を再実行します。Hugging Face CLIのキャッシュと一時ディレクトリを利用するため、最初からの再取得を避けます。既存の完全なモデルを削除してやり直しません。認証が必要な場合は、トークンをGitやログに出さず、Hugging Face CLIの通常のログイン・環境変数機構を使います。
+
+このMacで公式MiniMax H3ファイルを取得した際、Xet転送が一時ファイルを増やさず待機する状態になったため、現在は `mise.toml` の `HF_HUB_DISABLE_XET=1` で標準HTTP転送を使います。これはモデル取得時の運用設定であり、ComfyUI本体へのパッチではありません。
+
+### ComfyUIがLANに公開されている
+
+`start-comfyui.sh`の既定値は `127.0.0.1:8188` です。LAN公開は明示的な判断と `ALLOW_LAN=1` が必要です。ファイアウォール変更や公開設定を自動実行しません。
+
+## ロールバック
+
+ComfyUI本体、uv環境、モデルはGitリポジトリ外に置きます。更新前に `git rev-parse HEAD`、`mise which python`、`uv pip freeze`、カスタムノードcommitを保存し、別ディレクトリで検証します。未知のディレクトリを再帰削除しません。

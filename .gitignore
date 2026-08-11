@@ -1,0 +1,50 @@
+# Local runtime, caches, and generated media
+runtime/
+output/
+models/
+ComfyUI/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+
+# ComfyUI and model artifacts
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+*.mp4
+*.mov
+*.webm
+*.wav
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.log
+
+# Hugging Face and local download state
+.cache/
+.hf_cache/
+.downloads/
+config/*.env
+!config/*.env.example
+mise.local.toml
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.token
+*.secret
+*.pem
+*.key
+PLANS.md

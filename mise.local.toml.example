@@ -1,0 +1,12 @@
+# Copy this file to mise.local.toml for machine-specific overrides.
+# mise.local.toml is ignored by Git.
+
+[env]
+# Example: use the preferred external layout from AGENTS.md.
+LOCAL_GEN_AI_ROOT = "/Users/odakashoichiro/src/local-generative-ai"
+
+# Keep these values unless LAN access has been explicitly approved.
+COMFYUI_HOST = "127.0.0.1"
+COMFYUI_PORT = "8188"
+ALLOW_LAN = "0"
+

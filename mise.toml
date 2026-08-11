@@ -1,0 +1,20 @@
+# Project toolchain: mise installs and selects the interpreter/tool versions.
+# uv then creates the ComfyUI environment and installs Python dependencies.
+
+[tools]
+python = "3.13.15"
+uv = "0.12.3"
+
+[env]
+# {{config_root}} keeps the default runtime outside this Git repository.
+LOCAL_GEN_AI_ROOT = "{{config_root}}/../local-generative-ai-runtime"
+COMFYUI_HOST = "127.0.0.1"
+COMFYUI_PORT = "8188"
+ALLOW_LAN = "0"
+PYTORCH_ENABLE_MPS_FALLBACK = "1"
+# Standard Hugging Face HTTP transfer is more reliable than Xet for this
+# large model download on the target macOS/Apple Silicon environment.
+HF_HUB_DISABLE_XET = "1"
+MINIMAX_H3_HF_REPO = "Comfy-Org/MiniMax-H3"
+COMFYUI_REPO = "https://github.com/Comfy-Org/ComfyUI.git"
+APPLE_FP8_REPO = "https://github.com/pawel-mazurkiewicz/ComfyUI-AppleSilicon-FP8.git"
