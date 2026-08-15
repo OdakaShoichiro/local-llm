@@ -46,6 +46,7 @@ print_value "mise uv" "${MANAGED_UV:-not installed; run mise install}"
 print_value "repository" "$REPO_ROOT"
 print_value "runtime_root" "$RUNTIME_ROOT"
 print_value "comfyui" "$COMFYUI_DIR"
+print_value "comfyui output" "${COMFYUI_OUTPUT_DIR:-$COMFYUI_DIR/output}"
 print_value "uv environment" "$VENV_DIR"
 print_value "mise LOCAL_GEN_AI_ROOT" "${LOCAL_GEN_AI_ROOT:-unset}"
 print_value "mise COMFYUI_HOST" "${COMFYUI_HOST:-unset}"
@@ -104,6 +105,15 @@ for model_path in "$MODEL_PATHS[@]"; do
     print_value "missing" "$model_path"
   fi
 done
+
+section "configured image model"
+IMAGE_MODEL_FILE="${SD15_MODEL_FILE:-v1-5-pruned-emaonly-fp16.safetensors}"
+IMAGE_MODEL_PATH="$COMFYUI_DIR/models/checkpoints/$IMAGE_MODEL_FILE"
+if [[ -f "$IMAGE_MODEL_PATH" ]]; then
+  print_value "present" "$IMAGE_MODEL_PATH ($(du -h "$IMAGE_MODEL_PATH" | awk '{print $1}'))"
+else
+  print_value "missing" "$IMAGE_MODEL_PATH"
+fi
 
 section "ollama"
 if command -v ollama >/dev/null 2>&1; then

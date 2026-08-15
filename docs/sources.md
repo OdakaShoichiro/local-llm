@@ -10,6 +10,7 @@
 - [ComfyUI system requirements](https://docs.comfy.org/installation/system_requirements) — Apple Silicon、Python 3.13推奨、Python 3.14の注意事項。
 - [ComfyUI models guide](https://docs.comfy.org/development/core-concepts/models) — モデル配置と追加モデルパス。
 - [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) — ComfyUI向けに再パッケージされたH3モデルと配置。
+- [Comfy-Org/stable-diffusion-v1-5-archive](https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive) — Phase 3で追加した、ComfyUI向けSD1.5 FP16単一チェックポイント。ライセンスはモデルカードを確認する。
 - [MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) — MiniMaxの原モデル・ライセンス・プロンプト資料。
 - [Official H3 T2V workflow](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_t2v.json) — Smoke testのベース。
 - [Official H3 I2V workflow](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_i2v.json) — Phase 1後のI2V候補。
@@ -24,3 +25,4 @@
 - `PYTORCH_ENABLE_MPS_FALLBACK=1`、localhost bind、モデル配布元などの安定した実行環境変数は`mise.toml`で管理する。
 - `ASFP8_*`の強制値や`ops_bias_fp8.py`の修正は初期設定へ入れない。
 - H3のGGUFはpreferred構成が失敗した場合の診断用であり、切り替え時に理由を記録する。
+- 画像モデルはまず単一ファイルで容量とMPS互換性を優先し、SD1.5を画像Smoke test用に1つだけ導入する。高品質モデルの追加は別の計画で容量・メモリを再確認する。

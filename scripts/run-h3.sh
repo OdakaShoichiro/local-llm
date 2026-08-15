@@ -9,6 +9,7 @@ COMFYUI_DIR="${COMFYUI_DIR:-$RUNTIME_ROOT/ComfyUI}"
 VENV_DIR="${COMFYUI_VENV:-$RUNTIME_ROOT/.venv}"
 COMFYUI_HOST="${COMFYUI_HOST:-127.0.0.1}"
 COMFYUI_PORT="${COMFYUI_PORT:-8188}"
+COMFYUI_OUTPUT_DIR="${COMFYUI_OUTPUT_DIR:-$COMFYUI_DIR/output}"
 WORKFLOW="$REPO_ROOT/workflows/minimax-h3-smoke-test-api.json"
 PROMPT_OVERRIDE=""
 SEED_OVERRIDE=""
@@ -50,7 +51,8 @@ Options:
   -h, --help               show this help
 
 The default is the conservative 608x352 / 124 frames / 24 fps / 10 steps
-workflow. ComfyUI must already be running on localhost.
+workflow. The output is written under COMFYUI_OUTPUT_DIR/videos/ with a JSON
+sidecar. ComfyUI must already be running on localhost.
 EOF
 }
 
@@ -157,6 +159,11 @@ fps="$(jq -er '."91".inputs.fps' "$WORKFLOW")"
 steps="$(jq -er '."9".inputs.steps' "$WORKFLOW")"
 prompt="$(jq -er '."104".inputs.prompt' "$WORKFLOW")"
 output_prefix="$(jq -er '."92".inputs.filename_prefix' "$WORKFLOW")"
+media_directory="videos"
+diffusion_model="$(jq -er '."6".inputs.unet_name' "$WORKFLOW")"
+text_encoder="$(jq -er '."13".inputs.clip_name' "$WORKFLOW")"
+video_vae="$(jq -er '."11".inputs.vae_name' "$WORKFLOW")"
+audio_vae="$(jq -er '."24".inputs.vae_name' "$WORKFLOW")"
 
 [[ -n "$PROMPT_OVERRIDE" ]] && prompt="$PROMPT_OVERRIDE"
 [[ -n "$SEED_OVERRIDE" ]] && seed="$SEED_OVERRIDE"
@@ -174,6 +181,7 @@ positive_integer "$steps" || fail "steps must be a positive integer"
 positive_integer "$TIMEOUT_SECONDS" || fail "timeout-seconds must be a positive integer"
 [[ -n "$prompt" ]] || fail "prompt must not be empty"
 [[ "$output_prefix" =~ '^[A-Za-z0-9_.-]+$' ]] || fail "output-prefix may contain only letters, numbers, ., _, and -"
+comfy_output_prefix="$media_directory/$output_prefix"
 
 if [[ -n "$DURATION_OVERRIDE" && -n "$FRAMES_OVERRIDE" ]]; then
   fail "use either --duration or --frames, not both"
@@ -202,7 +210,7 @@ jq \
   --argjson frames "$frames" \
   --argjson fps "$fps" \
   --argjson steps "$steps" \
-  --arg output_prefix "$output_prefix" \
+  --arg output_prefix "$comfy_output_prefix" \
   '."15".inputs.noise_seed = $seed
    | ."104".inputs.prompt = $prompt
    | ."104".inputs.width = $width
@@ -269,7 +277,9 @@ output_subfolder="${output_info%%$'\t'*}"
 output_filename="${output_info#*$'\t'}"
 [[ "$output_subfolder" != /* && "$output_subfolder" != *..* ]] \
   || fail "unsafe ComfyUI output subfolder: $output_subfolder"
-output_path="$COMFYUI_DIR/output"
+[[ "$output_subfolder" == "$media_directory" || "$output_subfolder" == "$media_directory/"* ]] \
+  || fail "video output was not written under $media_directory/: $output_subfolder"
+output_path="$COMFYUI_OUTPUT_DIR"
 [[ -z "$output_subfolder" ]] || output_path="$output_path/$output_subfolder"
 output_path="$output_path/$output_filename"
 [[ -f "$output_path" ]] || fail "ComfyUI reported a missing output: $output_path"
@@ -330,4 +340,28 @@ print(json.dumps({
 }, ensure_ascii=False))
 PY
 
+metadata_path="${output_path%.*}.json"
+jq -n \
+  --arg generated_at "$(date -Iseconds)" \
+  --arg kind "video" \
+  --arg output_path "$output_path" \
+  --arg output_filename "$output_filename" \
+  --arg output_directory "$media_directory" \
+  --arg output_prefix "$comfy_output_prefix" \
+  --arg prompt_id "$prompt_id" \
+  --arg workflow "$WORKFLOW" \
+  --arg diffusion_model "$diffusion_model" \
+  --arg text_encoder "$text_encoder" \
+  --arg video_vae "$video_vae" \
+  --arg audio_vae "$audio_vae" \
+  --arg prompt "$prompt" \
+  --argjson seed "$seed" \
+  --argjson width "$width" \
+  --argjson height "$height" \
+  --argjson frames "$frames" \
+  --argjson fps "$fps" \
+  --argjson steps "$steps" \
+  '{generated_at: $generated_at, kind: $kind, output_path: $output_path, output_filename: $output_filename, output_directory: $output_directory, output_prefix: $output_prefix, prompt_id: $prompt_id, workflow: $workflow, models: {diffusion_model: $diffusion_model, text_encoder: $text_encoder, video_vae: $video_vae, audio_vae: $audio_vae}, parameters: {prompt: $prompt, seed: $seed, width: $width, height: $height, frames: $frames, fps: $fps, steps: $steps}}' \
+  > "$metadata_path"
+print "Metadata written: $metadata_path"
 print "H3 API run completed and output validated: $output_path"

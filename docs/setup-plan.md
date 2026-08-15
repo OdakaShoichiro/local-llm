@@ -93,4 +93,4 @@ MPSで失敗した場合の順序は次のとおりです。
 - 実測結果は608x352、124 frames、24fps、約5.17秒、10 steps、seed 42、ステレオAAC（2ch/32kHz）で、PyAVによる映像・音声デコードを確認した。
 - 生成本体は1回目17分11秒、再起動後の2回目16分50秒だった。AppleSilicon-FP8のINT8自己検査不一致時はComfyUI標準INT8経路へフォールバックしたが、ローカルパッチは適用していない。
 
-`scripts/run-h3.sh`でAPIワークフローのパラメータ差し替え、完了待機、PyAVによる映像・音声検証まで自動化済みです。次のフェーズは、画像モデルを追加する前に運用・診断・更新前後のSmoke test手順を固め、Ollama連携はその後に設計します。詳細な順序は`PLANS.md`を参照してください。
+`scripts/run-h3.sh`でAPIワークフローのパラメータ差し替え、完了待機、PyAVによる映像・音声検証まで自動化済みです。`status-comfyui.sh`、`stop-comfyui.sh`、`capture-env.sh`で運用・診断・更新前後の記録手順も整備済みです。画像モデルは`Comfy-Org/stable-diffusion-v1-5-archive`のFP16単一チェックポイントを追加し、`run-image.sh`で512x512 PNGを検証済みです。次のフェーズはOllamaからComfyUIへの疎結合連携です。詳細な順序は`PLANS.md`を参照してください。

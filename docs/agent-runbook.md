@@ -6,13 +6,13 @@
 
 1. `git status --short --branch`でユーザーの未コミット変更を確認する。
 2. リポジトリ内と外部ランタイム候補を読み取り専用で調査する。
-3. macOS、Apple Silicon、空き容量、Python、PyTorch/MPS、Ollamaを確認する。
+3. macOS、Apple Silicon、空き容量、Python、PyTorch/MPS、Ollamaを確認する。ComfyUIが必要なら`./scripts/status-comfyui.sh`も実行する。
 4. 既存のComfyUI、モデル、uv環境を見つけたら、場所とバージョンを記録して再利用を優先する。
 5. 100 GiB未満の空き容量でモデル追加を続行しない。
 
 ## 変更の順番
 
-調査 → `mise trust`の確認 → miseツール確認 → uv環境構築 → 最小変更 → 静的検証 → 起動検証 → モデルロード検証 → Smoke test → 記録、の順で進めます。大きなモデルの取得、依存関係の更新、上流パッチの適用を同じ操作に混ぜません。
+調査 → `mise trust`の確認 → `status-comfyui.sh`/`check-env.sh` → `capture-env.sh` → miseツール確認 → uv環境構築 → 最小変更 → 静的検証 → 起動検証 → モデルロード検証 → Smoke test → 記録、の順で進めます。大きなモデルの取得、依存関係の更新、上流パッチの適用を同じ操作に混ぜません。
 
 ## 実行してよいこと
 
@@ -20,14 +20,19 @@
 - Git管理外の専用ランタイムへComfyUIを新規配置する。
 - `mise`でPython/uvを選択し、`uv`で依存関係をインストールする。
 - 明示的に依頼されたモデルを、容量と配置を確認してダウンロードする。
+- Phase 3の画像モデルは`./scripts/download-image-model.sh`で1つだけ取得し、`./scripts/run-image.sh`で検証する。
 - localhost限定でComfyUIを起動する。
+- 専用ランタイムのComfyUIを`./scripts/stop-comfyui.sh`で停止する。
+- `./scripts/capture-env.sh`で更新前後の診断記録を外部ランタイムへ保存する。
 
 ## 自動実行しないこと
 
 - Ollamaの置換、削除、ユーザープロセスの停止。
+- Ollamaや、パスとポートが一致しないComfyUIプロセスの停止。
 - 既存モデル・出力・設定の削除や上書き。
 - `sudo`、ファイアウォール変更、LAN公開。
 - 起動時のモデルダウンロード。
+- H3と画像生成の同時実行。
 - `ops_bias_fp8.py`など上流コードの無記録編集。
 - preferred構成からGGUFへの黙った切り替え。
 - 手動キュー投入をfull generation verifiedとして報告すること。

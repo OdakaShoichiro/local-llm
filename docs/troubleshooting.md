@@ -11,9 +11,11 @@
 
 ```bash
 ./scripts/check-env.sh > /tmp/local-llm-env.txt
+./scripts/status-comfyui.sh
+./scripts/capture-env.sh
 ```
 
-ComfyUI起動ログのエラー全文、発生したワークフロー、seed、変更した設定を残します。ログを見ずにパッチやGGUFへ切り替えません。
+ComfyUI起動ログはmiseの`COMFYUI_LOG_FILE`へ追記されます。発生したワークフロー、seed、変更した設定も残します。ログを見ずにパッチやGGUFへ切り替えません。
 
 ## よくある症状
 
@@ -47,6 +49,18 @@ ComfyUI本体は3.14を扱えますが、公式ドキュメントは3.13をよ�
 
 ファイル名と配置を確認し、モデルをコピーした後にComfyUIを再起動します。シンボリックリンクや別の `models` ディレクトリを使う場合は、最終的な参照先を記録します。
 
+画像Smoke testのSD1.5チェックポイントは`ComfyUI/models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors`に配置します。`./scripts/check-env.sh`の`configured image model`と、ComfyUIの`/object_info`で表示を確認してから`./scripts/run-image.sh`を実行します。
+
+### H3と画像生成を同時に実行しない
+
+H3と画像モデルは同じ64 GB unified memoryを共有します。`run-image.sh`はComfyUIキューが空でない場合に停止します。生成中のジョブを自動キャンセルせず、`./scripts/status-comfyui.sh`でキューを確認してから片方ずつ実行します。
+
+### 生成物とプロンプトの対応を確認する
+
+`run-image.sh`と`run-h3.sh`で生成したメディアには、同じベース名の`.json`サイドカーが付きます。JSONの`parameters.prompt`を正本として確認し、画像なら`negative_prompt`、画像・動画共通のseedや解像度、動画ならframes・fps、使用モデル、workflow、ComfyUIのprompt IDも参照できます。メディアだけを別名へ移動すると対応が分からなくなるため、移動・バックアップ時はJSONも一緒に扱います。ComfyUIのブラウザから手動生成した場合は自動作成されないため、必要に応じてworkflow JSONとプロンプトを別途保存します。
+
+画像は`COMFYUI_OUTPUT_DIR/pictures/`、動画は`COMFYUI_OUTPUT_DIR/videos/`に保存されます。ComfyUI起動時の`COMFYUI_OUTPUT_DIR`はサブディレクトリを含めず、出力ルートを指定してください。
+
 ### ダウンロードが途中で止まる
 
 `download-models.sh`を再実行します。Hugging Face CLIのキャッシュと一時ディレクトリを利用するため、最初からの再取得を避けます。既存の完全なモデルを削除してやり直しません。認証が必要な場合は、トークンをGitやログに出さず、Hugging Face CLIの通常のログイン・環境変数機構を使います。
@@ -59,4 +73,4 @@ ComfyUI本体は3.14を扱えますが、公式ドキュメントは3.13をよ�
 
 ## ロールバック
 
-ComfyUI本体、uv環境、モデルはGitリポジトリ外に置きます。更新前に `git rev-parse HEAD`、`mise which python`、`uv pip freeze`、カスタムノードcommitを保存し、別ディレクトリで検証します。未知のディレクトリを再帰削除しません。
+ComfyUI本体、uv環境、モデルはGitリポジトリ外に置きます。更新前に`./scripts/capture-env.sh`で`check-env`、API状態、`uv pip freeze`を保存し、ComfyUIとカスタムノードのcommitを別途記録します。更新後は`./scripts/status-comfyui.sh`、`./scripts/run-h3.sh`の順で確認します。失敗しても未知のディレクトリ、既存モデル、生成物、Ollamaを削除しません。
